@@ -1,0 +1,44 @@
+name: Smart Contract CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test-and-analyze:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          submodules: recursive
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+
+      - name: Show Foundry version
+        run: forge --version
+
+      - name: Install dependencies
+        run: forge install
+
+      - name: Build contracts
+        run: forge build
+
+      - name: Run tests
+        run: forge test -vv
+
+      - name: Generate gas report
+        run: forge test --gas-report | tee gas-report.txt
+
+      - name: Run Slither
+        uses: crytic/slither-action@v0.4.2
+        with:
+          ignore-compile: true
+          fail-on: none
+          slither-args: --filter-paths "lib|test|script"
